@@ -24,6 +24,9 @@ linux-build/*
 !linux-build/usr/
 !linux-build/opt/
 
+# Generated application icons (unpacked from icon.ico by build.sh)
+linux-build/usr/share/icons/
+
 # Electron runtime binaries (included inside .deb package)
 linux-build/opt/minimax-agent/resources/app.asar
 linux-build/opt/minimax-agent/resources/app.asar.unpacked/
@@ -62,3 +65,7 @@ electron-rebuild-temp/
 # Build artifacts generated in project root
 import_libnut.js
 index.js
+
+# Python bytecode
+__pycache__/
+*.pyc

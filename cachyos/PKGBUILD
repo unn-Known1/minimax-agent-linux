@@ -20,7 +20,7 @@
 
 pkgname=minimax-agent
 pkgver=3.1.19
-pkgrel=1
+pkgrel=2
 pkgdesc="Unofficial Linux port of MiniMax Agent — AI-powered code assistant (Electron desktop app)"
 arch=('x86_64')
 url="https://github.com/unn-Known1/minimax-agent-linux"
@@ -56,6 +56,7 @@ makedepends=(
     'wget'
     'libarchive'         # provides bsdtar
     'npm'                # for back-filling @vscode/ripgrep platform binaries
+    'nodejs'             # for unpacking the app icon out of icon.ico
 )
 optdepends=(
     'xdg-utils:    xdg-mime based protocol handler registration'
@@ -226,6 +227,28 @@ IDXJS
     install -Dm644 linux-build/usr/share/applications/minimax-agent.desktop \
         "${pkgdir}/usr/share/applications/minimax-agent.desktop"
 
+    # The source tree can predate the desktop-file fix - the AUR builds
+    # against an upstream release tag, not against this repository. Make
+    # sure the packaged entry always carries StartupWMClass, otherwise
+    # Cinnamon cannot associate the running window with the launcher and
+    # shows a generic icon in the taskbar.
+    desktop_file="${pkgdir}/usr/share/applications/minimax-agent.desktop"
+    if [ -f "${desktop_file}" ]; then
+        if ! grep -q '^StartupWMClass=' "${desktop_file}"; then
+            if grep -q '^StartupNotify=' "${desktop_file}"; then
+                sed -i '/^StartupNotify=/a StartupWMClass=MiniMax Agent' "${desktop_file}"
+            else
+                printf 'StartupWMClass=MiniMax Agent\n' >> "${desktop_file}"
+            fi
+        fi
+        # A second main category ("Utility") makes the entry show up twice.
+        sed -i 's|^Categories=.*|Categories=Network;Chat;|' "${desktop_file}"
+    fi
+
+    # Application icons: prefer PNG/SVG files shipped inside the app tree.
+    # Otherwise unpack the Windows icon.ico - GTK cannot render .ico files
+    # from an icon theme, so the .ico must never be installed as-is (that
+    # was the reason for the missing app icon in the menu and taskbar).
     for size in 16 32 48 64 128 256 512; do
         for ext in png svg; do
             src=$(find linux-build/opt/minimax-agent -path "*/icons/*${size}.${ext}" 2>/dev/null | head -1)
@@ -237,10 +260,36 @@ IDXJS
     done
 
     if [ ! -f "${pkgdir}/usr/share/icons/hicolor/256x256/apps/minimax-agent.png" ]; then
-        icon_src=$(find linux-build/opt/minimax-agent -name "icon.ico" 2>/dev/null | head -1)
-        if [ -n "${icon_src}" ] && [ -f "${icon_src}" ]; then
-            install -Dm644 "${icon_src}" \
-                "${pkgdir}/usr/share/icons/hicolor/256x256/apps/minimax-agent.ico"
+        icon_ico="${pkgdir}/opt/minimax-agent/resources/resources/icon.ico"
+        extractor="${srcdir}/minimax-agent-linux-${pkgver}/scripts/extract-icons.js"
+        if [ -f "${icon_ico}" ] && command -v node >/dev/null 2>&1; then
+            if [ -f "${extractor}" ]; then
+                node "${extractor}" "${icon_ico}" "${pkgdir}/usr/share/icons/hicolor"
+            else
+                # Fallback: the source tree can predate scripts/extract-icons.js
+                # (the AUR builds against an upstream release tag). Unpack the
+                # PNG entries straight out of the ICO container.
+                node - "${icon_ico}" "${pkgdir}/usr/share/icons/hicolor" <<'JSEOF'
+const fs = require('fs'), p = require('path');
+const [ico, target] = process.argv.slice(2);
+const d = fs.readFileSync(ico);
+const n = d.readUInt16LE(4);
+for (let i = 0; i < n; i++) {
+    const b = 6 + i * 16;
+    if (b + 16 > d.length) break;
+    const w = d.readUInt8(b) || 256, h = d.readUInt8(b + 1) || 256;
+    const sz = d.readUInt32LE(b + 8), off = d.readUInt32LE(b + 12);
+    if (w !== h || ![16, 22, 24, 32, 36, 48, 64, 72, 96, 128, 256, 512].includes(w)) continue;
+    const pay = d.subarray(off, off + sz);
+    if (pay.length < 8 || pay.readUInt32BE(0) !== 0x89504e47) continue;
+    const dir = p.join(target, w + 'x' + w, 'apps');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(p.join(dir, 'minimax-agent.png'), pay);
+}
+JSEOF
+            fi
+        else
+            echo "WARNING: could not unpack icon.ico - package ships without an app icon." >&2
         fi
     fi
 

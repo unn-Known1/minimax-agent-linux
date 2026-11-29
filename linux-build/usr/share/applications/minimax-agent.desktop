@@ -5,7 +5,13 @@ Exec=/usr/bin/minimax-agent %U
 Icon=minimax-agent
 Type=Application
 StartupNotify=true
-Categories=Network;Chat;Utility;
+# Without this, the WM_CLASS of the Electron window ("MiniMax Agent") does
+# not match any launcher, so the taskbar shows a generic "unknown
+# application" icon instead of the app logo.
+StartupWMClass=MiniMax Agent
+# Only one main category is allowed - "Utility" made the entry appear twice
+# in the application menu.
+Categories=Network;Chat;
 Keywords=AI;Agent;Assistant;Chat;
 MimeType=x-scheme-handler/minimax;x-scheme-handler/minimax-agent;
 Terminal=false

@@ -20,7 +20,7 @@ case "$1" in
             /usr/bin/update-desktop-database /usr/share/applications/ 2>/dev/null || true
         fi
         if [ -x /usr/bin/gtk-update-icon-cache ]; then
-            /usr/bin/gtk-update-icon-cache /usr/share/icons/hicolor 2>/dev/null || true
+            /usr/bin/gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
         fi
 
         # ── Permissions & Executable setup ──

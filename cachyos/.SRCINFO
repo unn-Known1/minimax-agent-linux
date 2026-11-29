@@ -1,7 +1,7 @@
 pkgbase = minimax-agent
 	pkgdesc = Unofficial Linux port of MiniMax Agent — AI-powered code assistant (Electron desktop app)
-	pkgver = 3.0.69
-	pkgrel = 1
+	pkgver = 3.1.19
+	pkgrel = 2
 	url = https://github.com/unn-Known1/minimax-agent-linux
 	arch = x86_64
 	license = MIT
@@ -32,6 +32,7 @@ pkgbase = minimax-agent
 	makedepends = wget
 	makedepends = libarchive
 	makedepends = npm
+	makedepends = nodejs
 	optdepends = xdg-utils: xdg-mime based protocol handler registration
 	optdepends = systemd: user service for the backend daemon (auto-restart)
 	optdepends = gtk-update-icon-cache: refresh hicolor icon cache

@@ -4,7 +4,7 @@
 
 set -e
 
-VERSION="3.1.21"
+VERSION="3.1.22"
 ARCH="amd64"
 # Must match setup.sh's ELECTRON_VERSION. Used for @electron/rebuild.
 ELECTRON_VERSION="35.7.0"

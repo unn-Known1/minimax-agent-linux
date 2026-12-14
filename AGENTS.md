@@ -137,6 +137,14 @@ cp /tmp/minimax-extract/app-64/resources/resources/trayTemplate.png \
    linux-build/opt/minimax-agent/resources/resources/trayTemplate.png
 ```
 
+> **Icon note:** `icon.ico` is the Windows container format. Linux desktops
+> cannot render `.ico` files from an icon theme, so `build.sh` unpacks the
+> PNG entries into `linux-build/usr/share/icons/hicolor/<size>x<size>/apps/`
+> at build time (see `scripts/extract-icons.js`). Nothing to do manually –
+> but never install the `.ico` itself as `minimax-agent.ico`, or the launcher
+> entry (`Icon=minimax-agent`) resolves to nothing and the menu and taskbar
+> fall back to a generic icon.
+
 #### 5a. Build the `.deb` Package
 
 ```bash
@@ -280,6 +288,7 @@ Cachy OS targets x86-64-v3 (Haswell+) by default. The PKGBUILD's `prepare()` fun
 | `linux-build/DEBIAN/prerm` | Debian pre-remove script (cleanup systemd units) |
 | `linux-build/usr/bin/minimax-agent` | Application launcher script |
 | `linux-build/usr/share/applications/minimax-agent.desktop` | Desktop integration file |
+| `scripts/extract-icons.js` | Unpacks the app logo out of `icon.ico` into hicolor PNGs |
 | `linux-build/opt/minimax-agent/resources/app.asar` | Main Electron application |
 | `linux-build/opt/minimax-agent/resources/app.asar.unpacked/` | Native Node.js modules |
 | `build.sh` | Debian build script |

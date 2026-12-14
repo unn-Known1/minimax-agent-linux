@@ -108,6 +108,49 @@ if command -v xdg-mime >/dev/null 2>&1; then
     xdg-mime default minimax-agent.desktop x-scheme-handler/minimax-agent 2>/dev/null || true
 fi
 
+# Install the application icon into the hicolor theme.
+# The app ships its logo as icon.ico, which Linux desktops cannot render
+# from an icon theme - without real PNGs the launcher entry (Icon=
+# minimax-agent) shows a generic fallback icon in the menu and taskbar.
+echo ""
+echo "[6b/7] Installing application icon..."
+ICON_ICO="/opt/minimax-agent/resources/resources/icon.ico"
+ICON_TARGET="/usr/share/icons/hicolor"
+EXTRACTOR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/scripts/extract-icons.js"
+
+extract_icons_inline() {
+    # Fallback for standalone setups where scripts/extract-icons.js is not
+    # available. Unpacks the PNG entries straight out of the ICO container.
+    node - "$1" "$2" <<'JSEOF'
+const fs = require('fs'), p = require('path');
+const [ico, target] = process.argv.slice(2);
+const d = fs.readFileSync(ico);
+const n = d.readUInt16LE(4);
+for (let i = 0; i < n; i++) {
+    const b = 6 + i * 16;
+    if (b + 16 > d.length) break;
+    const w = d.readUInt8(b) || 256, h = d.readUInt8(b + 1) || 256;
+    const sz = d.readUInt32LE(b + 8), off = d.readUInt32LE(b + 12);
+    if (w !== h || ![16, 22, 24, 32, 36, 48, 64, 72, 96, 128, 256, 512].includes(w)) continue;
+    const pay = d.subarray(off, off + sz);
+    if (pay.length < 8 || pay.readUInt32BE(0) !== 0x89504e47) continue;
+    const dir = p.join(target, w + 'x' + w, 'apps');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(p.join(dir, 'minimax-agent.png'), pay);
+}
+JSEOF
+}
+
+if [ ! -f "$ICON_ICO" ]; then
+    echo "  WARNING: $ICON_ICO not found - skipping icon installation."
+elif ! command -v node >/dev/null 2>&1; then
+    echo "  WARNING: node not found - skipping icon installation."
+elif [ -f "$EXTRACTOR" ]; then
+    node "$EXTRACTOR" "$ICON_ICO" "$ICON_TARGET"
+else
+    extract_icons_inline "$ICON_ICO" "$ICON_TARGET"
+fi
+
 # Update desktop database
 if [ -x /usr/bin/update-desktop-database ]; then
     update-desktop-database /usr/share/applications/ 2>/dev/null || true
@@ -115,7 +158,7 @@ fi
 
 # Update icon cache
 if [ -x /usr/bin/gtk-update-icon-cache ]; then
-    gtk-update-icon-cache /usr/share/icons/hicolor 2>/dev/null || true
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
 fi
 
 echo "  Protocol handlers registered."

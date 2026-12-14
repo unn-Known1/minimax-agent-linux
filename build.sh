@@ -416,6 +416,26 @@ TMPJSON
 fi
 echo "  Native modules ready."
 
+# ── Application icons ──
+# The Windows build ships the app logo as icon.ico. Linux desktops cannot
+# render .ico from an icon theme, so without this step the launcher entry
+# (Icon=minimax-agent) resolves to nothing and the menu plus taskbar show
+# a generic fallback icon. The ICO contains PNG entries for all standard
+# hicolor sizes, so they can be unpacked without any extra dependency -
+# Node.js is already required by the build (npm/npx) and by the daemon.
+echo ""
+echo "[3.7/6] Installing application icons..."
+ICON_ICO="$BUILD_DIR/opt/minimax-agent/resources/resources/icon.ico"
+ICON_TARGET="$BUILD_DIR/usr/share/icons/hicolor"
+if [ ! -f "$ICON_ICO" ]; then
+    echo "  WARNING: $ICON_ICO not found - the package will ship without an app icon."
+elif ! command -v node >/dev/null 2>&1; then
+    echo "  WARNING: node not found - cannot unpack icon.ico, package ships without an app icon."
+else
+    node "$SCRIPT_DIR/scripts/extract-icons.js" "$ICON_ICO" "$ICON_TARGET"
+    chmod 644 "$ICON_TARGET"/*/apps/minimax-agent.png 2>/dev/null || true
+fi
+
 # Build the package
 echo ""
 echo "[4/6] Building package..."

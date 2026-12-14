@@ -19,8 +19,8 @@
 # skipped the optional-dependency install.
 
 pkgname=minimax-agent
-pkgver=3.1.19
-pkgrel=2
+pkgver=3.1.26
+pkgrel=1
 pkgdesc="Unofficial Linux port of MiniMax Agent — AI-powered code assistant (Electron desktop app)"
 arch=('x86_64')
 url="https://github.com/unn-Known1/minimax-agent-linux"

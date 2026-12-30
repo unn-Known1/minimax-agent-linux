@@ -4,9 +4,9 @@
 
 set -e
 
-VERSION="3.1.30"
+VERSION="3.1.31"
 DEB_FILE="minimax-agent_${VERSION}_amd64.deb"
-GITHUB_URL="https://github.com/unn-Known1/minimax-agent-linux/releases/download/v3.1.30/minimax-agent_3.1.30_amd64.deb"
+GITHUB_URL="https://github.com/unn-Known1/minimax-agent-linux/releases/download/v3.1.31/minimax-agent_3.1.31_amd64.deb"
 
 # Check if running as root
 if [ "$EUID" -ne 0 ]; then
